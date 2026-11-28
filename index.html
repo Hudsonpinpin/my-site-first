@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery</title>
+<style>
+  :root { --bg:#fff; --ink:#111; --mute:#8a8a8a; --panel:#f1f1f1; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { background:var(--bg); color:var(--ink); }
+  body { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; line-height:1.4; -webkit-font-smoothing:antialiased; }
+  header { padding:48px 32px 40px; max-width:1200px; margin:0 auto; }
+  h1 { font-size:15px; font-weight:500; letter-spacing:.01em; }
+  header p { font-size:13px; color:var(--mute); margin-top:4px; }
+  main { max-width:1200px; margin:0 auto; padding:0 32px 96px; display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:48px 32px; }
+  figure button { all:unset; display:block; width:100%; cursor:zoom-in; }
+  figure button:focus-visible { outline:2px solid var(--ink); outline-offset:4px; }
+  .frame { aspect-ratio:4/5; background:var(--panel); }
+  .frame svg { display:block; width:100%; height:100%; }
+  figcaption { font-size:12px; margin-top:10px; }
+  figcaption span { color:var(--mute); }
+
+  #viewer { position:fixed; inset:0; background:#fff; display:none; flex-direction:column; align-items:center; justify-content:center; padding:32px; }
+  #viewer.open { display:flex; }
+  #viewer .big { height:min(78vh, 125vw); aspect-ratio:4/5; background:var(--panel); }
+  #viewer .big svg { display:block; width:100%; height:100%; }
+  #viewer .cap { font-size:13px; margin-top:16px; text-align:center; }
+  #viewer .cap span { color:var(--mute); }
+  .ctl { position:absolute; all:unset; font-size:13px; color:var(--mute); cursor:pointer; padding:16px; }
+  .ctl:hover, .ctl:focus-visible { color:var(--ink); }
+  #close { position:absolute; top:12px; right:16px; }
+  #prev { position:absolute; left:8px; top:50%; }
+  #next { position:absolute; right:8px; top:50%; }
+  @media (max-width:600px) {
+    header, main { padding-left:20px; padding-right:20px; }
+    main { gap:36px 20px; grid-template-columns:repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gallery</h1>
+  <p>Twelve abstract works. Select one to view it larger.</p>
+</header>
+
+<main id="grid"></main>
+
+<div id="viewer" role="dialog" aria-modal="true" aria-label="Artwork viewer">
+  <button class="ctl" id="close">Close</button>
+  <button class="ctl" id="prev" aria-label="Previous">Prev</button>
+  <button class="ctl" id="next" aria-label="Next">Next</button>
+  <div class="big" id="big"></div>
+  <div class="cap" id="cap"></div>
+</div>
+
+<script>
+const S = (inner) => `<svg viewBox="0 0 100 125" xmlns="http://www.w3.org/2000/svg" role="img">${inner}</svg>`;
+
+const works = [
+  { title:"Circle", year:"2026", medium:"Ink on paper",
+    svg:S(`<circle cx="50" cy="60" r="26" fill="#111"/>`) },
+  { title:"Bands", year:"2026", medium:"Acrylic on canvas",
+    svg:S(`<rect y="20" width="100" height="22" fill="#111"/><rect y="48" width="100" height="14" fill="#8a8a8a"/><rect y="68" width="100" height="6" fill="#111"/><rect y="80" width="100" height="26" fill="#d4d4d4"/>`) },
+  { title:"Nested Square", year:"2025", medium:"Oil on linen",
+    svg:S(`<rect x="18" y="29" width="64" height="64" fill="#111"/><rect x="30" y="41" width="40" height="40" fill="#f1f1f1"/><rect x="42" y="53" width="16" height="16" fill="#8a8a8a"/>`) },
+  { title:"Diagonals", year:"2026", medium:"Pen on paper",
+    svg:S(`<g stroke="#111" stroke-width=".6">${Array.from({length:22},(_,i)=>`<line x1="${i*6-20}" y1="125" x2="${i*6+60}" y2="0"/>`).join("")}</g>`) },
+  { title:"Half Moon", year:"2024", medium:"Gouache",
+    svg:S(`<path d="M20 78 A30 30 0 0 1 80 78 Z" fill="#111"/><rect x="20" y="82" width="60" height="2" fill="#111"/>`) },
+  { title:"Field of Dots", year:"2025", medium:"Ink on paper",
+    svg:S(Array.from({length:7},(_,r)=>Array.from({length:5},(_,c)=>`<circle cx="${20+c*15}" cy="${25+r*13}" r="${1.2+((r*5+c)%6)*.9}" fill="#111"/>`).join("")).join("")) },
+  { title:"Verticals", year:"2026", medium:"Acrylic on panel",
+    svg:S(`<rect x="14" y="20" width="4" height="85" fill="#111"/><rect x="26" y="20" width="12" height="85" fill="#8a8a8a"/><rect x="46" y="20" width="2" height="85" fill="#111"/><rect x="56" y="20" width="20" height="85" fill="#111"/><rect x="82" y="20" width="4" height="85" fill="#d4d4d4"/>`) },
+  { title:"Red Square", year:"2026", medium:"Oil on canvas",
+    svg:S(`<rect x="0" y="0" width="100" height="125" fill="#e4e4e4"/><rect x="58" y="70" width="22" height="22" fill="#c8321e"/><rect x="20" y="30" width="30" height="2" fill="#111"/>`) },
+  { title:"Overlap", year:"2025", medium:"Ink on paper",
+    svg:S(`<g fill="none" stroke="#111" stroke-width="1"><circle cx="40" cy="55" r="22"/><circle cx="60" cy="70" r="22"/></g>`) },
+  { title:"Rings", year:"2024", medium:"Ink on paper",
+    svg:S(`<g fill="none" stroke="#111" stroke-width=".8">${[8,14,20,26,32].map(r=>`<circle cx="50" cy="62" r="${r}"/>`).join("")}</g><circle cx="50" cy="62" r="3" fill="#111"/>`) },
+  { title:"Triangle", year:"2026", medium:"Acrylic on canvas",
+    svg:S(`<polygon points="50,28 82,92 18,92" fill="#111"/><polygon points="50,52 66,84 34,84" fill="#f1f1f1"/>`) },
+  { title:"One Line", year:"2025", medium:"Ink on paper",
+    svg:S(`<path d="M14 90 C 30 20, 50 110, 86 34" fill="none" stroke="#111" stroke-width="1.4" stroke-linecap="round"/>`) },
+];
+
+const grid = document.getElementById("grid");
+const viewer = document.getElementById("viewer");
+const big = document.getElementById("big");
+const cap = document.getElementById("cap");
+let current = 0, lastFocus = null;
+
+const caption = (w) => `${w.title} <span>${w.year}, ${w.medium}</span>`;
+
+works.forEach((w, i) => {
+  const fig = document.createElement("figure");
+  fig.innerHTML = `<button aria-label="View ${w.title}"><div class="frame">${w.svg}</div></button><figcaption>${caption(w)}</figcaption>`;
+  fig.querySelector("button").addEventListener("click", () => open(i));
+  grid.appendChild(fig);
+});
+
+function show(i) {
+  current = (i + works.length) % works.length;
+  big.innerHTML = works[current].svg;
+  cap.innerHTML = caption(works[current]);
+}
+function open(i) {
+  lastFocus = document.activeElement;
+  show(i);
+  viewer.classList.add("open");
+  document.body.style.overflow = "hidden";
+  document.getElementById("close").focus();
+}
+function close() {
+  viewer.classList.remove("open");
+  document.body.style.overflow = "";
+  if (lastFocus) lastFocus.focus();
+}
+document.getElementById("close").onclick = close;
+document.getElementById("prev").onclick = () => show(current - 1);
+document.getElementById("next").onclick = () => show(current + 1);
+viewer.addEventListener("click", (e) => { if (e.target === viewer) close(); });
+document.addEventListener("keydown", (e) => {
+  if (!viewer.classList.contains("open")) return;
+  if (e.key === "Escape") close();
+  if (e.key === "ArrowLeft") show(current - 1);
+  if (e.key === "ArrowRight") show(current + 1);
+});
+</script>
+</body>
+</html>
