@@ -3,6 +3,180 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f8f7fb; --ink:#17171c; --mute:#7b7a86; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { background:var(--bg); color:var(--ink); }
+  body { font-family:"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; line-height:1.45; -webkit-font-smoothing:antialiased; }
+
+  header { max-width:1280px; margin:0 auto; padding:64px 40px 56px; display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; }
+  h1 { font-family:"Instrument Serif", Georgia, "Times New Roman", serif; font-weight:400; font-size:clamp(64px, 13vw, 168px); line-height:.9; letter-spacing:-.02em; }
+  .side { max-width:260px; font-size:14px; color:var(--mute); }
+  .side button { all:unset; display:inline-block; margin-top:12px; color:var(--ink); font-size:14px; border-bottom:1px solid var(--ink); cursor:pointer; padding-bottom:1px; }
+  .side button:hover { opacity:.6; }
+  button:focus-visible { outline:2px solid var(--ink); outline-offset:4px; }
+
+  main { max-width:1280px; margin:0 auto; padding:0 40px 120px; columns:3 280px; column-gap:40px; }
+  figure { break-inside:avoid; margin-bottom:56px; }
+  figure button { all:unset; display:block; width:100%; cursor:pointer; }
+  figure button:focus-visible { outline:2px solid var(--ink); outline-offset:6px; }
+  .frame { aspect-ratio:var(--r); overflow:hidden; }
+  .frame svg { display:block; width:100%; height:100%; transition:transform .7s cubic-bezier(.2,.7,.2,1); }
+  figure button:hover .frame svg { transform:scale(1.05); }
+  figcaption { margin-top:12px; font-size:14px; display:flex; justify-content:space-between; gap:12px; }
+  figcaption span { color:var(--mute); }
+
+  #viewer { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column; align-items:center; justify-content:center; padding:32px; }
+  #viewer.open { display:flex; }
+  #viewer .big { aspect-ratio:var(--r); width:min(88vw, calc(70vh * var(--r))); }
+  #viewer .big svg { display:block; width:100%; height:100%; }
+  #viewer .cap { margin-top:20px; font-size:14px; display:flex; gap:16px; }
+  #viewer .cap span { color:var(--mute); }
+  .bar { position:absolute; top:0; left:0; right:0; padding:20px 40px; display:flex; justify-content:space-between; font-size:14px; }
+  .bar button { all:unset; cursor:pointer; }
+  .bar button:hover { opacity:.55; }
+  .bar .nav { display:flex; gap:28px; }
+  #count { color:var(--mute); }
+
+  @media (max-width:700px) {
+    header, main { padding-left:20px; padding-right:20px; }
+    main { columns:2; column-gap:16px; }
+    figure { margin-bottom:32px; }
+    figcaption { flex-direction:column; gap:0; font-size:13px; }
+    .bar { padding:16px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .frame svg { transition:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Color Study</h1>
+  <div class="side">
+    Twelve works in shape, tone and a little bit of grain.
+    <br><button id="shuffle">Shuffle</button>
+  </div>
+</header>
+
+<main id="grid"></main>
+
+<div id="viewer" role="dialog" aria-modal="true" aria-label="Artwork viewer">
+  <div class="bar">
+    <span id="count"></span>
+    <div class="nav">
+      <button id="prev">Prev</button>
+      <button id="next">Next</button>
+      <button id="close">Close</button>
+    </div>
+  </div>
+  <div class="big" id="big"></div>
+  <div class="cap" id="cap"></div>
+</div>
+
+<script>
+const K = { lilac:"#c9b9f2", butter:"#f5dc72", sage:"#b4cfae", tomato:"#f0624d", cobalt:"#2c47d6", blush:"#f6c7d0", indigo:"#1b1b3a", ink:"#17171c" };
+
+// every piece gets a light film grain so it feels printed, not digital
+const S = (w, h, bg, inner) => `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" preserveAspectRatio="xMidYMid slice"><defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="${w}" height="${h}" fill="${bg}"/>${inner}<rect width="${w}" height="${h}" filter="url(#grain)" opacity=".16" style="mix-blend-mode:multiply"/></svg>`;
+const mul = s => `<g style="mix-blend-mode:multiply">${s}</g>`;
+
+const quarter = (x, y, rot, bg, fg) =>
+  `<rect x="${x}" y="${y}" width="50" height="50" fill="${bg}"/><path d="M${x+50} ${y+50} L${x} ${y+50} A50 50 0 0 1 ${x+50} ${y} Z" fill="${fg}" transform="rotate(${rot} ${x+25} ${y+25})"/>`;
+
+const leaf = (x, y, rot, s, c) =>
+  `<path d="M0 -26 C14 -10 14 12 0 26 C-14 12 -14 -10 0 -26Z" fill="${c}" transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"/>`;
+
+const waves = Array.from({length:10}, (_, i) => {
+  const pts = Array.from({length:26}, (_, k) => { const x = k * 4; return `${x},${(14 + i*8 + Math.sin(x/100*Math.PI*2 + i*.6) * 5).toFixed(1)}`; }).join(" ");
+  return `<polyline points="${pts}" fill="none" stroke="${[K.blush, K.lilac, K.butter][i%3]}" stroke-width="1.4" stroke-linecap="round"/>`;
+}).join("");
+
+const dots = Array.from({length:8}, (_, r) => Array.from({length:6}, (_, c) =>
+  `<circle cx="${(17 + c*13.2).toFixed(1)}" cy="${(18 + r*13.5).toFixed(1)}" r="${(0.9 + r*0.55).toFixed(2)}" fill="${K.tomato}"/>`).join("")).join("");
+
+const pills = [[K.lilac,14],[K.tomato,28],[K.cobalt,10],[K.butter,30],[K.sage,18]].map(([c,x],i) =>
+  `<rect x="${x}" y="${22 + i*18}" width="60" height="22" rx="11" fill="${c}"/>`).join("");
+
+const rings = [[K.tomato,100],[K.ink,88],[K.butter,76],[K.cobalt,64],[K.lilac,52]].map(([c,r]) =>
+  `<path d="M0 ${100-r} A${r} ${r} 0 0 1 ${r} 100" fill="none" stroke="${c}" stroke-width="10"/>`).join("");
+
+const works = [
+  { title:"Arch I", note:"Cut paper", w:100, h:125,
+    svg:S(100,125,K.lilac, `<path d="M26 108 V60 A24 24 0 0 1 74 60 V108 Z" fill="${K.cobalt}"/><circle cx="50" cy="26" r="8" fill="${K.butter}"/><path d="M0 108 H100 V125 H0Z" fill="${K.tomato}"/>`) },
+  { title:"Two Suns", note:"Gouache", w:125, h:100,
+    svg:S(125,100,K.butter, `<circle cx="48" cy="50" r="32" fill="${K.tomato}"/>${mul(`<circle cx="86" cy="62" r="22" fill="${K.sage}"/>`)}`) },
+  { title:"Quarter Turn", note:"Screenprint", w:100, h:100,
+    svg:S(100,100,K.blush, quarter(0,0,0,K.cobalt,K.blush) + quarter(50,0,90,K.butter,K.tomato) + quarter(0,50,270,K.sage,K.ink) + quarter(50,50,180,K.lilac,K.cobalt)) },
+  { title:"Leaf Study", note:"Cut paper", w:100, h:125,
+    svg:S(100,125,K.sage, leaf(32,42,-28,1.2,K.cobalt) + leaf(66,60,24,1,K.blush) + leaf(40,92,-8,1.05,K.tomato) + leaf(78,102,34,.7,K.indigo)) },
+  { title:"Horizon", note:"Screenprint", w:125, h:100,
+    svg:S(125,100,K.indigo, `<circle cx="62.5" cy="46" r="29" fill="${K.tomato}"/><g fill="${K.indigo}"><rect y="52" width="125" height="2"/><rect y="59" width="125" height="3"/><rect y="66" width="125" height="4"/><rect y="73" width="125" height="5"/></g><rect y="82" width="125" height="18" fill="${K.cobalt}"/>`) },
+  { title:"Stack", note:"Gouache", w:100, h:125,
+    svg:S(100,125,K.blush, pills) },
+  { title:"Tide Lines", note:"Ink on paper", w:100, h:100,
+    svg:S(100,100,K.cobalt, waves) },
+  { title:"Gradient of Dots", note:"Screenprint", w:100, h:125,
+    svg:S(100,125,K.lilac, dots) },
+  { title:"Half and Half", note:"Cut paper", w:100, h:100,
+    svg:S(100,100,K.cobalt, `<rect x="50" width="50" height="100" fill="${K.butter}"/><path d="M50 22 A28 28 0 0 0 50 78 Z" fill="${K.butter}"/><path d="M50 22 A28 28 0 0 1 50 78 Z" fill="${K.cobalt}"/>`) },
+  { title:"Slow Arcs", note:"Gouache", w:125, h:100,
+    svg:S(125,100,K.blush, rings) },
+  { title:"Eclipse", note:"Cut paper", w:100, h:125,
+    svg:S(100,125,K.indigo, `<circle cx="48" cy="56" r="32" fill="${K.blush}"/><circle cx="62" cy="64" r="30" fill="${K.indigo}"/><circle cx="76" cy="30" r="5" fill="${K.tomato}"/>`) },
+  { title:"Folded Paper", note:"Collage", w:100, h:100,
+    svg:S(100,100,K.lilac, mul(`<rect x="20" y="16" width="46" height="62" fill="${K.cobalt}" transform="rotate(-12 50 50)"/><rect x="34" y="28" width="46" height="62" fill="${K.tomato}" transform="rotate(8 50 50)"/><rect x="26" y="38" width="40" height="46" fill="${K.butter}" transform="rotate(-30 50 50)"/>`)) },
+];
+
+const grid = document.getElementById("grid"), viewer = document.getElementById("viewer"),
+      big = document.getElementById("big"), cap = document.getElementById("cap"), count = document.getElementById("count");
+let current = 0, lastFocus = null;
+const pad = n => String(n).padStart(2, "0");
+
+works.forEach((w, i) => {
+  const fig = document.createElement("figure");
+  fig.innerHTML = `<button aria-label="View ${w.title}"><div class="frame" style="--r:${w.w/w.h}">${w.svg}</div></button><figcaption>${w.title}<span>${w.note}</span></figcaption>`;
+  fig.querySelector("button").addEventListener("click", () => open(i));
+  grid.appendChild(fig);
+});
+
+function show(i) {
+  current = (i + works.length) % works.length;
+  const w = works[current];
+  big.style.setProperty("--r", w.w / w.h);
+  big.innerHTML = w.svg;
+  cap.innerHTML = `${w.title}<span>${w.note}</span>`;
+  count.textContent = `${pad(current + 1)} / ${pad(works.length)}`;
+}
+function open(i) {
+  lastFocus = document.activeElement; show(i);
+  viewer.classList.add("open"); document.body.style.overflow = "hidden";
+  document.getElementById("close").focus();
+}
+function close() {
+  viewer.classList.remove("open"); document.body.style.overflow = "";
+  if (lastFocus) lastFocus.focus();
+}
+document.getElementById("close").onclick = close;
+document.getElementById("prev").onclick = () => show(current - 1);
+document.getElementById("next").onclick = () => show(current + 1);
+document.getElementById("shuffle").onclick = () => open(Math.floor(Math.random() * works.length));
+viewer.addEventListener("click", e => { if (e.target === viewer) close(); });
+document.addEventListener("keydown", e => {
+  if (!viewer.classList.contains("open")) return;
+  if (e.key === "Escape") close();
+  if (e.key === "ArrowLeft") show(current - 1);
+  if (e.key === "ArrowRight") show(current + 1);
+});
+</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gallery</title>
 <style>
   :root { --bg:#fff; --ink:#111; --mute:#8a8a8a; --panel:#f1f1f1; }
