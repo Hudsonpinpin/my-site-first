@@ -1,6 +1,185 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Art Gallery</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f4f4f4;
+    color: #222;
+    transition: 0.3s;
+}
+
+body.dark {
+    background: #121212;
+    color: white;
+}
+
+header {
+    background: linear-gradient(135deg,#7f5af0,#2cb67d);
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    flex-wrap: wrap;
+}
+
+input {
+    padding: 10px;
+    width: 250px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+button {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #7f5af0;
+    color: white;
+}
+
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(280px,1fr));
+    gap: 20px;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+}
+
+.dark .card {
+    background: #1f1f1f;
+}
+
+.art {
+    height: 250px;
+}
+
+.art1 {
+    background:
+    radial-gradient(circle at 20% 20%, #ff00ff, transparent 30%),
+    radial-gradient(circle at 80% 40%, #00ffff, transparent 30%),
+    linear-gradient(135deg,#111,#444);
+}
+
+.art2 {
+    background:
+    radial-gradient(circle,#ffd700,#ff4500),
+    linear-gradient(45deg,#0f2027,#203a43,#2c5364);
+}
+
+.art3 {
+    background:
+    linear-gradient(45deg,#ff0080,#7928ca,#2af598);
+}
+
+.info {
+    padding: 15px;
+}
+
+.like {
+    margin-top: 10px;
+    background: crimson;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>🎨 AI Art Gallery</h1>
+    <p>Showcasing Beautiful AI Creations</p>
+</header>
+
+<div class="controls">
+    <input type="text" id="search" placeholder="Search artwork...">
+    <button onclick="toggleTheme()">🌙 Dark Mode</button>
+</div>
+
+<div class="gallery" id="gallery">
+
+    <div class="card" data-title="Neon Dream">
+        <div class="art art1"></div>
+        <div class="info">
+            <h3>Neon Dream</h3>
+            <p>AI-generated cyber abstract art.</p>
+            <button class="like" onclick="like(this)">
+                ❤️ <span>0</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="card" data-title="Solar Bloom">
+        <div class="art art2"></div>
+        <div class="info">
+            <h3>Solar Bloom</h3>
+            <p>Generated cosmic flower design.</p>
+            <button class="like" onclick="like(this)">
+                ❤️ <span>0</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="card" data-title="Future Waves">
+        <div class="art art3"></div>
+        <div class="info">
+            <h3>Future Waves</h3>
+            <p>AI-inspired futuristic gradients.</p>
+            <button class="like" onclick="like(this)">
+                ❤️ <span>0</span>
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function toggleTheme() {
+    document.body.classList.toggle("dark");
+}
+
+function like(button) {
+    let count = button.querySelector("span");
+    count.textContent = parseInt(count.textContent) + 1;
+}
+
+document.getElementById("search").addEventListener("keyup", function() {
+    let value = this.value.toLowerCase();
+    let cards = document.querySelectorAll(".card");
+
+    cards.forEach(card => {
+        let title = card.dataset.title.toLowerCase();
+        card.style.display =
+            title.includes(value) ? "block" : "none";
+    });
+});
+</script>
+
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Color Study</title>
