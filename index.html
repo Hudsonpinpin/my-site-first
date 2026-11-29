@@ -3,6 +3,284 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aether Gallery — AI Reimagined Masterpieces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbfbfd;
+  --text: #1d1d1f;
+  --secondary: #86868b;
+  --accent: #0071e3;
+  --card-bg: #ffffff;
+  --border: #d2d2d7;
+  --shadow: 0 4px 24px rgba(0,0,0,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(251,251,253,0.8);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 22px;
+  height: 48px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo { font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
+nav a { color: var(--text); text-decoration: none; margin-left: 28px; font-size: 14px; font-weight: 400; }
+nav a:hover { color: var(--accent); }
+.hero {
+  text-align: center;
+  padding: 80px 20px 60px;
+  max-width: 980px; margin: 0 auto;
+}
+.hero h1 {
+  font-size: clamp(40px, 6vw, 72px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin-bottom: 12px;
+}
+.hero p {
+  font-size: 21px;
+  color: var(--secondary);
+  max-width: 640px; margin: 0 auto 28px;
+}
+.cta {
+  background: var(--accent); color: white; border: none;
+  padding: 12px 24px; border-radius: 980px; font-size: 17px; font-weight: 500;
+  cursor: pointer; transition: background 0.2s;
+}
+.cta:hover { background: #0077ed; }
+.filters {
+  display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+  padding: 20px; margin-bottom: 20px;
+}
+.filter-btn {
+  background: transparent; border: 1px solid var(--border);
+  padding: 8px 16px; border-radius: 980px; font-size: 14px;
+  cursor: pointer; transition: all 0.2s;
+}
+.filter-btn.active, .filter-btn:hover {
+  background: var(--text); color: white; border-color: var(--text);
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
+  padding: 0 22px 80px;
+  max-width: 1400px; margin: 0 auto;
+}
+.card {
+  background: var(--card-bg);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform 0.4s cubic-bezier(0.25,0.1,0.25,1), box-shadow 0.4s;
+  cursor: pointer;
+}
+.card:hover { transform: translateY(-8px); box-shadow: 0 12px 40px rgba(0,0,0,0.1); }
+.card img {
+  width: 100%; height: 380px; object-fit: cover; display: block;
+}
+.card-info { padding: 20px; }
+.card-info h3 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.card-info p { color: var(--secondary); font-size: 14px; }
+.modal {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+  z-index: 200; align-items: center; justify-content: center; padding: 20px;
+}
+.modal.active { display: flex; }
+.modal-content {
+  max-width: 90vw; max-height: 90vh; position: relative;
+}
+.modal-content img { max-width: 100%; max-height: 80vh; border-radius: 12px; }
+.modal-close {
+  position: absolute; top: -40px; right: 0; color: white; font-size: 32px;
+  background: none; border: none; cursor: pointer;
+}
+.modal-info { color: white; text-align: center; margin-top: 16px; }
+.search-bar {
+  text-align: center; margin: 20px auto 10px; max-width: 480px;
+}
+.search-bar input {
+  width: 100%; padding: 12px 20px; border-radius: 980px;
+  border: 1px solid var(--border); font-size: 16px; outline: none;
+  background: white;
+}
+.search-bar input:focus { border-color: var(--accent); }
+footer {
+  text-align: center; padding: 40px 20px; color: var(--secondary); font-size: 12px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 734px) {
+  .gallery { grid-template-columns: 1fr; }
+  nav { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Aether</div>
+  <nav>
+    <a href="#gallery">Gallery</a>
+    <a href="#about">About</a>
+    <a href="#features">Features</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Masterpieces, Reimagined by AI.</h1>
+  <p>Explore classic artworks transformed into hyper-detailed, uncanny, and beautifully synthetic visions. Every stroke perfected by machines.</p>
+  <button class="cta" onclick="document.getElementById('gallery').scrollIntoView({behavior:'smooth'})">Explore the Gallery</button>
+</section>
+
+<div class="search-bar">
+  <input type="text" id="search" placeholder="Search artworks..." oninput="filterGallery()">
+</div>
+
+<div class="filters">
+  <button class="filter-btn active" data-filter="all">All</button>
+  <button class="filter-btn" data-filter="portrait">Portraits</button>
+  <button class="filter-btn" data-filter="landscape">Landscapes</button>
+  <button class="filter-btn" data-filter="japanese">Japanese</button>
+  <button class="filter-btn" data-filter="expressionist">Expressionist</button>
+</div>
+
+<section id="gallery" class="gallery">
+  <div class="card" data-category="portrait" data-title="Mona Lisa">
+    <img src="imagine_images/cd8ba31f-7d12-4de7-9ef8-af5661271d39.jpg" alt="AI Mona Lisa">
+    <div class="card-info">
+      <h3>Mona Lisa</h3>
+      <p>Leonardo da Vinci · AI Recreation</p>
+    </div>
+  </div>
+  <div class="card" data-category="landscape" data-title="Starry Night">
+    <img src="imagine_images/9acdcd94-7866-497e-9c38-339cab2fa96f.jpg" alt="AI Starry Night">
+    <div class="card-info">
+      <h3>Starry Night</h3>
+      <p>Vincent van Gogh · AI Recreation</p>
+    </div>
+  </div>
+  <div class="card" data-category="expressionist" data-title="The Scream">
+    <img src="imagine_images/200e0496-0459-4a35-a13c-e3f5344d6a28.jpg" alt="AI The Scream">
+    <div class="card-info">
+      <h3>The Scream</h3>
+      <p>Edvard Munch · AI Recreation</p>
+    </div>
+  </div>
+  <div class="card" data-category="portrait" data-title="Girl with a Pearl Earring">
+    <img src="imagine_images/c62a7bcb-1ab6-43de-bb1b-8ccdff4538ea.jpg" alt="AI Pearl Earring">
+    <div class="card-info">
+      <h3>Girl with a Pearl Earring</h3>
+      <p>Johannes Vermeer · AI Recreation</p>
+    </div>
+  </div>
+  <div class="card" data-category="japanese" data-title="The Great Wave">
+    <img src="imagine_images/2d31975b-9180-46ef-a7f3-5c6ebab9c8f5.jpg" alt="AI Great Wave">
+    <div class="card-info">
+      <h3>The Great Wave</h3>
+      <p>Katsushika Hokusai · AI Recreation</p>
+    </div>
+  </div>
+  <div class="card" data-category="portrait" data-title="The Birth of Venus">
+    <img src="imagine_images/55c0fa13-519e-4d30-9fbd-f30c6511cc57.jpg" alt="AI Birth of Venus">
+    <div class="card-info">
+      <h3>The Birth of Venus</h3>
+      <p>Sandro Botticelli · AI Recreation</p>
+    </div>
+  </div>
+</section>
+
+<section id="about" style="max-width: 800px; margin: 80px auto; padding: 0 22px; text-align: center;">
+  <h2 style="font-size: 40px; font-weight: 600; margin-bottom: 16px;">Why AI Art?</h2>
+  <p style="font-size: 19px; color: var(--secondary);">These pieces capture the spirit of the originals while embracing the distinctive look of modern AI generation — perfect symmetry, hyper-detailed textures, and a subtle uncanny quality that only machines produce.</p>
+</section>
+
+<footer>
+  <p>Aether Gallery · AI-generated interpretations for educational and inspirational purposes. Original artworks remain in the public domain or are classic references.</p>
+</footer>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <img id="modal-img" src="" alt="">
+    <div class="modal-info">
+      <h2 id="modal-title"></h2>
+      <p id="modal-desc"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const cards = document.querySelectorAll('.card');
+const modal = document.getElementById('modal');
+const modalImg = document.getElementById('modal-img');
+const modalTitle = document.getElementById('modal-title');
+const modalDesc = document.getElementById('modal-desc');
+
+cards.forEach(card => {
+  card.addEventListener('click', () => {
+    const img = card.querySelector('img');
+    modalImg.src = img.src;
+    modalTitle.textContent = card.querySelector('h3').textContent;
+    modalDesc.textContent = card.querySelector('p').textContent;
+    modal.classList.add('active');
+  });
+});
+
+function closeModal() {
+  modal.classList.remove('active');
+}
+modal.addEventListener('click', (e) => {
+  if (e.target === modal) closeModal();
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const filter = btn.dataset.filter;
+    cards.forEach(card => {
+      if (filter === 'all' || card.dataset.category === filter) {
+        card.style.display = 'block';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+    filterGallery();
+  });
+});
+
+function filterGallery() {
+  const query = document.getElementById('search').value.toLowerCase();
+  const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+  cards.forEach(card => {
+    const title = card.dataset.title.toLowerCase();
+    const matchesSearch = title.includes(query);
+    const matchesFilter = activeFilter === 'all' || card.dataset.category === activeFilter;
+    card.style.display = (matchesSearch && matchesFilter) ? 'block' : 'none';
+  });
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Art Gallery</title>
 
 <style>
